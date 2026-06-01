@@ -42,16 +42,18 @@ async function promptHidden(question) {
 }
 
 async function ensurePassword(pw) {
+  const checkStrength = (password) => {
+    const err = validatePasswordStrength(password);
+    if (err) throw new Error(err);
+  };
   if (pw) {
-    const check = validatePasswordStrength(pw);
-    if (!check.ok) throw new Error(check.message);
+    checkStrength(pw);
     return pw;
   }
   const p1 = await promptHidden("请输入密码: ");
   const p2 = await promptHidden("请再次输入密码: ");
   if (p1 !== p2) throw new Error("两次密码不一致");
-  const check = validatePasswordStrength(p1);
-  if (!check.ok) throw new Error(check.message);
+  checkStrength(p1);
   return p1;
 }
 
@@ -134,7 +136,8 @@ try {
       process.exit(cmd ? 1 : 0);
   }
 } catch (err) {
-  console.error("[admin-cli] 失败:", err instanceof Error ? err.message : err);
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error("[admin-cli] 失败:", msg || err);
   process.exit(1);
 } finally {
   await closeDb();
