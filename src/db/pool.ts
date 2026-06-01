@@ -33,6 +33,13 @@ export async function initDb(): Promise<void> {
   await initSubscriptionPoolTable();
 }
 
+export async function closeDb(): Promise<void> {
+  if (pool) {
+    await pool.end();
+    pool = null;
+  }
+}
+
 export type SqlParam = string | number | null | boolean | Buffer;
 
 export async function query<T extends RowDataPacket[]>(

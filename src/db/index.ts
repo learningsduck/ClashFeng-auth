@@ -5,7 +5,7 @@ import {
   serializeSubscribeBackups,
 } from "./subscribe-urls.js";
 
-export { initDb } from "./pool.js";
+export { initDb, closeDb } from "./pool.js";
 export { collectUserSubscribeUrls, SUBSCRIBE_BACKUP_SLOTS } from "./subscribe-urls.js";
 
 const USER_SELECT =

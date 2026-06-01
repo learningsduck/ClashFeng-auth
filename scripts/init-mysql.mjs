@@ -3,7 +3,7 @@
  * 用法：在 auth-server 目录配置 .env 后执行 npm run db:init
  */
 import "dotenv/config";
-import { initDb } from "../dist/db/index.js";
+import { initDb, closeDb } from "../dist/db/index.js";
 
 try {
   await initDb();
@@ -11,4 +11,6 @@ try {
 } catch (err) {
   console.error("[db:init] 失败:", err);
   process.exit(1);
+} finally {
+  await closeDb();
 }
