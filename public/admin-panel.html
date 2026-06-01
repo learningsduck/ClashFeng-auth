@@ -207,7 +207,7 @@
     <div id="login-page" class="container">
       <div style="max-width: 400px; margin: 100px auto;">
         <div class="card">
-          <h2>管理员登录</h2>
+          <h2>登录</h2>
           <div id="login-error" class="alert alert-error hidden"></div>
           <form id="login-form">
             <div class="form-group">
@@ -229,33 +229,6 @@
             </div>
             <button type="submit" class="btn btn-primary" style="width: 100%;">登录</button>
           </form>
-          <hr style="margin: 20px 0;">
-          <details>
-            <summary style="cursor: pointer; color: #666;">首次使用？初始化管理员账户</summary>
-            <form id="init-form" style="margin-top: 15px;">
-              <div class="form-group">
-                <label>用户名</label>
-                <input type="text" id="init-username" required>
-              </div>
-              <div class="form-group">
-                <label>密码</label>
-                <input type="password" id="init-password" required>
-              </div>
-              <div class="form-group">
-                <label>初始化密钥</label>
-                <input type="text" id="init-secret" placeholder="clash-verge-admin-init-2024">
-              </div>
-              <div class="form-group">
-                <label>图形验证码</label>
-                <div class="captcha-row">
-                  <img id="init-captcha-img" alt="验证码" title="点击刷新">
-                  <input type="text" id="init-captcha-code" placeholder="计算结果" inputmode="numeric" autocomplete="off" required>
-                  <button type="button" class="btn-link" id="init-captcha-refresh">换一张</button>
-                </div>
-              </div>
-              <button type="submit" class="btn btn-success" style="width: 100%;">创建管理员</button>
-            </form>
-          </details>
         </div>
       </div>
     </div>
@@ -509,38 +482,29 @@
     const API_BASE = window.location.origin;
     let adminToken = localStorage.getItem('admin_token');
     let loginCaptchaId = '';
-    let initCaptchaId = '';
 
-    async function loadCaptcha(kind) {
-      const isLogin = kind === 'login';
-      const imgEl = document.getElementById(isLogin ? 'login-captcha-img' : 'init-captcha-img');
-      const codeEl = document.getElementById(isLogin ? 'login-captcha-code' : 'init-captcha-code');
+    async function loadCaptcha() {
+      const imgEl = document.getElementById('login-captcha-img');
+      const codeEl = document.getElementById('login-captcha-code');
       try {
         const res = await fetch(`${API_BASE}/auth/captcha`);
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.message || '验证码加载失败');
         }
-        if (isLogin) {
-          loginCaptchaId = data.captcha_id;
-        } else {
-          initCaptchaId = data.captcha_id;
-        }
+        loginCaptchaId = data.captcha_id;
         imgEl.src = data.image;
         codeEl.value = '';
       } catch (err) {
         imgEl.removeAttribute('src');
-        if (isLogin) loginCaptchaId = '';
-        else initCaptchaId = '';
+        loginCaptchaId = '';
         throw err;
       }
     }
 
     function bindCaptchaUi() {
-      document.getElementById('login-captcha-img').onclick = () => loadCaptcha('login').catch(showCaptchaLoadError);
-      document.getElementById('login-captcha-refresh').onclick = () => loadCaptcha('login').catch(showCaptchaLoadError);
-      document.getElementById('init-captcha-img').onclick = () => loadCaptcha('init').catch(showCaptchaLoadError);
-      document.getElementById('init-captcha-refresh').onclick = () => loadCaptcha('init').catch(showCaptchaLoadError);
+      document.getElementById('login-captcha-img').onclick = () => loadCaptcha().catch(showCaptchaLoadError);
+      document.getElementById('login-captcha-refresh').onclick = () => loadCaptcha().catch(showCaptchaLoadError);
     }
 
     function showCaptchaLoadError(err) {
@@ -555,10 +519,7 @@
 
     async function refreshCaptchasAfterFail(err) {
       if (err && shouldRefreshCaptcha(err.code)) {
-        await Promise.all([
-          loadCaptcha('login').catch(() => {}),
-          loadCaptcha('init').catch(() => {}),
-        ]);
+        await loadCaptcha().catch(() => {});
       }
     }
     let currentRechargeUserId = null;
@@ -665,33 +626,11 @@
       }
     };
 
-    document.getElementById('init-form').onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await apiCall('/admin/init', {
-          method: 'POST',
-          body: JSON.stringify({
-            username: document.getElementById('init-username').value,
-            password: document.getElementById('init-password').value,
-            secret_key: document.getElementById('init-secret').value || 'clash-verge-admin-init-2024',
-            captcha_id: initCaptchaId,
-            captcha_code: document.getElementById('init-captcha-code').value.trim(),
-          })
-        });
-        alert('管理员创建成功，请登录');
-        document.getElementById('login-username').value = document.getElementById('init-username').value;
-        await loadCaptcha('login');
-      } catch (err) {
-        alert('创建失败: ' + err.message);
-        await refreshCaptchasAfterFail(err);
-      }
-    };
-
     function logout() {
       adminToken = null;
       localStorage.removeItem('admin_token');
       showPage('login');
-      Promise.all([loadCaptcha('login'), loadCaptcha('init')]).catch(showCaptchaLoadError);
+      loadCaptcha().catch(showCaptchaLoadError);
     }
 
     async function loadDashboard() {
@@ -1382,7 +1321,7 @@
     } else {
       showPage('login');
       bindCaptchaUi();
-      Promise.all([loadCaptcha('login'), loadCaptcha('init')]).catch(showCaptchaLoadError);
+      loadCaptcha().catch(showCaptchaLoadError);
     }
   </script>
 </body>

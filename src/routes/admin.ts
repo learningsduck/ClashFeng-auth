@@ -625,6 +625,11 @@ router.get("/recharge-logs", adminAuthMiddleware, async (req: Request, res: Resp
 });
 
 router.post("/init", async (req: Request, res: Response) => {
+  if (config.admin.disableWebAdminInit) {
+    res.status(404).json({ code: "NOT_FOUND", message: "Not found" });
+    return;
+  }
+
   const { username, password, secret_key, captcha_id, captcha_code } = req.body as {
     username?: string;
     password?: string;

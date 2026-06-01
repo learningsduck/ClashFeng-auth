@@ -662,6 +662,31 @@ export async function createAdmin(
   return (await findAdminByUsername(username))!;
 }
 
+export async function listAdmins(): Promise<Admin[]> {
+  const rows = await query<AdminRow[]>(
+    "SELECT id, username, password_hash, role, created_at FROM admins ORDER BY id ASC",
+  );
+  return rows.map(rowToAdmin);
+}
+
+export async function countAdmins(): Promise<number> {
+  const row = await queryOne<CountRow>("SELECT COUNT(*) AS c FROM admins");
+  return n(row?.c);
+}
+
+export async function deleteAdminByUsername(username: string): Promise<boolean> {
+  const result = await execute("DELETE FROM admins WHERE username = ?", [username]);
+  return result.affectedRows > 0;
+}
+
+export async function updateAdminPassword(username: string, passwordHash: string): Promise<boolean> {
+  const result = await execute("UPDATE admins SET password_hash = ? WHERE username = ?", [
+    passwordHash,
+    username,
+  ]);
+  return result.affectedRows > 0;
+}
+
 export async function getAllUsers(limit: number = 100, offset: number = 0): Promise<User[]> {
   return searchUsers(limit, offset, "");
 }

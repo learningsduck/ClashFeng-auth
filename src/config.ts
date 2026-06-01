@@ -11,6 +11,14 @@ function envOptional(key: string, defaultValue: string): string {
   return process.env[key] ?? defaultValue;
 }
 
+/** 统一为 /segment/ 形式，便于 Express 路由匹配 */
+export function normalizeAdminPanelPath(raw: string): string {
+  let p = raw.trim();
+  if (!p.startsWith("/")) p = `/${p}`;
+  if (!p.endsWith("/")) p = `${p}/`;
+  return p;
+}
+
 export const config = {
   port: parseInt(envOptional("PORT", "3001"), 10),
   jwt: {
@@ -78,6 +86,9 @@ export const config = {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
+    /** 管理后台入口路径，勿公开。例: /cp-a1b2c3d4/ */
+    panelPath: normalizeAdminPanelPath(envOptional("ADMIN_PANEL_PATH", "/__admin__/")),
+    disableWebAdminInit: envOptional("DISABLE_WEB_ADMIN_INIT", "true") === "true",
   },
   security: {
     requireHttps: envOptional("REQUIRE_HTTPS", "false") === "true",
