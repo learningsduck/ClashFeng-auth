@@ -21,6 +21,11 @@ export function normalizeAdminPanelPath(raw: string): string {
 
 export const config = {
   port: parseInt(envOptional("PORT", "3001"), 10),
+  /** 生产默认仅本机，由 Nginx 反代；开发可用 BIND_HOST=0.0.0.0 */
+  bindHost: envOptional(
+    "BIND_HOST",
+    process.env.NODE_ENV === "production" ? "127.0.0.1" : "0.0.0.0",
+  ),
   jwt: {
     secret: envOptional("JWT_SECRET", "dev-secret-change-in-production"),
     accessExpiresIn: envOptional("JWT_ACCESS_EXPIRES_IN", envOptional("JWT_EXPIRES_IN", "7d")),

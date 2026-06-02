@@ -70,6 +70,7 @@ npm run dev
 - `NODE_ENV=production`
 - 配置真实短信/邮件
 - 使用 HTTPS（`REQUIRE_HTTPS=true` 或反向代理）
+- 生产环境 `BIND_HOST=127.0.0.1`（仅 Nginx 反代，勿对公网开放 3001）
 - 可选 `ADMIN_IP_WHITELIST` 限制管理后台来源 IP
 
 ## Docker 部署

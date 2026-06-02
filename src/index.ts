@@ -122,8 +122,8 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 async function start() {
   validateProductionConfig();
   await initDb();
-  app.listen(config.port, () => {
-    console.log(`[Auth Server] http://localhost:${config.port}`);
+  app.listen(config.port, config.bindHost, () => {
+    console.log(`[Auth Server] http://${config.bindHost}:${config.port}`);
     console.log(`  公网门户:   http://localhost:${config.port}/`);
     console.log(`  管理后台:   http://localhost:${config.port}${adminPanelPath}`);
     console.log(`  Web 初始化: ${config.admin.disableWebAdminInit ? "已关闭（请用安装脚本管理管理员）" : "开启"}`);
