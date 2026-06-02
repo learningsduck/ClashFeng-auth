@@ -11,6 +11,7 @@ import subscriptionRoutes from "./routes/subscription.js";
 import adminRoutes from "./routes/admin.js";
 import { createIpRateLimitMiddleware } from "./utils/ip-rate-limit.js";
 import { adminIpWhitelistMiddleware } from "./middleware/admin-ip-whitelist.js";
+import { getApiEndpointsPayload } from "./utils/api-endpoints.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,6 +79,12 @@ app.use(express.json());
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true });
+});
+
+/** 客户端主备 API 线路（无敏感信息，供 ClashWin 自动拉取与切换） */
+app.get("/public/endpoints.json", (_req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.json(getApiEndpointsPayload());
 });
 
 // 公网根路径：中性门户页（不暴露管理后台）
