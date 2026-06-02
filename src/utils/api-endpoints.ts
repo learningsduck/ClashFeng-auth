@@ -42,14 +42,33 @@ function parseBackupsEnv(): string[] {
   }
 }
 
+function isPlaceholderEndpoint(url: string): boolean {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
+    if (u.protocol === "http:" && (u.port === "3001" || u.port === "")) {
+      return host === "localhost" || host === "127.0.0.1";
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function readEndpointsFile(): ApiEndpointsPayload | null {
   try {
     if (!fs.existsSync(publicEndpointsPath)) return null;
     const data = JSON.parse(fs.readFileSync(publicEndpointsPath, "utf-8")) as ApiEndpointsPayload;
     if (!data?.primary) return null;
+    const primary = data.primary.replace(/\/+$/, "");
+    if (isPlaceholderEndpoint(primary)) return null;
+    const backups = (data.backups ?? [])
+      .map((b) => b.replace(/\/+$/, ""))
+      .filter((b) => b && !isPlaceholderEndpoint(b));
     return {
-      primary: data.primary.replace(/\/+$/, ""),
-      backups: (data.backups ?? []).map((b) => b.replace(/\/+$/, "")),
+      primary,
+      backups,
       updated_at: data.updated_at ?? new Date().toISOString(),
     };
   } catch {
