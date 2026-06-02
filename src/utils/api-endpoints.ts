@@ -47,6 +47,7 @@ function isPlaceholderEndpoint(url: string): boolean {
     const u = new URL(url);
     const host = u.hostname.toLowerCase();
     if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
+    if (host === "example.com" || host.endsWith(".example.com")) return true;
     if (u.protocol === "http:" && (u.port === "3001" || u.port === "")) {
       return host === "localhost" || host === "127.0.0.1";
     }
