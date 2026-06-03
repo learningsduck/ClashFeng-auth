@@ -508,6 +508,18 @@ export async function updateUserPassword(userId: number, passwordHash: string): 
   );
 }
 
+export async function adminResetUserPassword(
+  userId: number,
+  passwordHash: string,
+  adminPasswordPlain: string,
+): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  await execute(
+    "UPDATE users SET password_hash = ?, admin_password_plain = ?, password_updated_at = ?, updated_at = ? WHERE id = ?",
+    [passwordHash, adminPasswordPlain, now, now, userId],
+  );
+}
+
 export async function deleteUserById(userId: number): Promise<boolean> {
   const result = await execute("DELETE FROM users WHERE id = ?", [userId]);
   return result.affectedRows > 0;

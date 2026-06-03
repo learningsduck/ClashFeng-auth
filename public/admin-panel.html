@@ -457,6 +457,30 @@
       </div>
     </div>
 
+    <div id="reset-password-modal" class="modal hidden">
+      <div class="modal-content">
+        <h3>重设登录密码</h3>
+        <p class="form-hint" style="margin-bottom: 15px;">重置后该用户所有设备将强制下线，新密码可在用户列表「密码」列查看与复制。</p>
+        <div id="reset-password-error" class="alert alert-error hidden"></div>
+        <div class="form-group">
+          <label>用户</label>
+          <input type="text" id="reset-password-user" readonly>
+        </div>
+        <div class="form-group">
+          <label>新密码 <span style="color:#d32f2f">*</span></label>
+          <input type="password" id="reset-password-new" placeholder="8–64 位，须含字母和数字">
+        </div>
+        <div class="form-group">
+          <label>确认新密码 <span style="color:#d32f2f">*</span></label>
+          <input type="password" id="reset-password-confirm" placeholder="再次输入新密码">
+        </div>
+        <div class="modal-actions">
+          <button class="btn" onclick="closeResetPasswordModal()">取消</button>
+          <button class="btn btn-success" onclick="submitResetPassword()">确认重置</button>
+        </div>
+      </div>
+    </div>
+
     <div id="recharge-modal" class="modal hidden">
       <div class="modal-content">
         <h3>为用户充值</h3>
@@ -529,6 +553,7 @@
       }
     }
     let currentRechargeUserId = null;
+    let currentResetPasswordUserId = null;
     let subscriptionPoolCache = [];
     let currentAssignPoolId = null;
     let currentAssignUserLabel = '';
@@ -1218,6 +1243,7 @@
               <button class="btn btn-primary" style="margin:2px;" onclick="openSubscribeModal(${u.id}, '${label}')">订阅</button>
               <button class="btn" style="margin:2px;" onclick="openUserAssignModal(${u.id}, '${label}')">分配套餐</button>
               <button class="btn btn-success" style="margin:2px;" onclick="openRechargeModal(${u.id}, '${label}')">充值</button>
+              <button class="btn" style="margin:2px;" onclick="openResetPasswordModal(${u.id}, '${label}')">重设密码</button>
               <button class="btn" style="margin:2px;" onclick="toggleUserStatus(${u.id}, '${toggleNext}')">${toggleLabel}</button>
               <button class="btn btn-danger" style="margin:2px;" onclick="forceLogout(${u.id})">下线</button>
               <button class="btn btn-danger" style="margin:2px;" onclick="deleteUser(${u.id}, '${label}')">删除</button>
@@ -1329,6 +1355,47 @@
     function closeRechargeModal() {
       document.getElementById('recharge-modal').classList.add('hidden');
       currentRechargeUserId = null;
+    }
+
+    function openResetPasswordModal(userId, label) {
+      currentResetPasswordUserId = userId;
+      document.getElementById('reset-password-user').value = label + ' (ID: ' + userId + ')';
+      document.getElementById('reset-password-new').value = '';
+      document.getElementById('reset-password-confirm').value = '';
+      const errEl = document.getElementById('reset-password-error');
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+      document.getElementById('reset-password-modal').classList.remove('hidden');
+    }
+
+    function closeResetPasswordModal() {
+      document.getElementById('reset-password-modal').classList.add('hidden');
+      currentResetPasswordUserId = null;
+    }
+
+    async function submitResetPassword() {
+      if (!currentResetPasswordUserId) return;
+      const password = document.getElementById('reset-password-new').value;
+      const password_confirm = document.getElementById('reset-password-confirm').value;
+      const errEl = document.getElementById('reset-password-error');
+      errEl.classList.add('hidden');
+      if (!password) {
+        errEl.textContent = '请输入新密码';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      try {
+        await apiCall('/admin/users/' + currentResetPasswordUserId + '/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ password, password_confirm }),
+        });
+        closeResetPasswordModal();
+        alert('密码已重置，用户已强制下线');
+        loadDashboard();
+      } catch (err) {
+        errEl.textContent = err.message || '重置失败';
+        errEl.classList.remove('hidden');
+      }
     }
 
     async function toggleUserStatus(userId, status) {

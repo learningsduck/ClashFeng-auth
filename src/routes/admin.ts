@@ -491,6 +491,43 @@ router.delete("/users/:id", adminAuthMiddleware, async (req: Request, res: Respo
   res.json({ success: true, message: "用户已删除" });
 });
 
+router.post("/users/:id/reset-password", adminAuthMiddleware, async (req: Request, res: Response) => {
+  const userId = parseInt(req.params.id);
+  if (!Number.isFinite(userId) || userId <= 0) {
+    res.status(400).json({ code: "INVALID_INPUT", message: "无效的用户 ID" });
+    return;
+  }
+  const { password, password_confirm } = req.body as {
+    password?: string;
+    password_confirm?: string;
+  };
+  if (!password) {
+    res.status(400).json({ code: "INVALID_INPUT", message: "新密码不能为空" });
+    return;
+  }
+  const pwdErr = validatePasswordStrength(password);
+  if (pwdErr) {
+    res.status(400).json({ code: "WEAK_PASSWORD", message: pwdErr });
+    return;
+  }
+  if (password !== password_confirm) {
+    res.status(400).json({ code: "PASSWORD_MISMATCH", message: "两次输入的密码不一致" });
+    return;
+  }
+  const user = await db.findUserById(userId);
+  if (!user) {
+    res.status(404).json({ code: "USER_NOT_FOUND", message: "用户不存在" });
+    return;
+  }
+  const passwordHash = await hashPassword(password);
+  await db.adminResetUserPassword(userId, passwordHash, password);
+  await db.deleteAllSessionsForUser(userId);
+  res.json({
+    success: true,
+    message: "密码已重置，该用户所有设备已下线，请通知用户使用新密码登录",
+  });
+});
+
 router.get("/users/:id", adminAuthMiddleware, async (req: Request, res: Response) => {
   const userId = parseInt(req.params.id);
   const user = await db.findUserById(userId);
