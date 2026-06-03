@@ -1,4 +1,4 @@
-import type { PoolConnection } from "mysql2/promise";
+import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 
 const TABLES: string[] = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -8,6 +8,7 @@ const TABLES: string[] = [
     subscribe_url TEXT,
     subscribe_url_backups TEXT,
     password_hash VARCHAR(255),
+    admin_password_plain VARCHAR(255),
     password_updated_at BIGINT UNSIGNED,
     status VARCHAR(20) NOT NULL DEFAULT 'active',
     registration_ip VARCHAR(64),
@@ -160,5 +161,18 @@ const TABLES: string[] = [
 export async function initSchema(conn: PoolConnection): Promise<void> {
   for (const sql of TABLES) {
     await conn.query(sql);
+  }
+  await migrateSchema(conn);
+}
+
+async function migrateSchema(conn: PoolConnection): Promise<void> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'admin_password_plain'`,
+  );
+  if (!rows.length) {
+    await conn.query(
+      "ALTER TABLE users ADD COLUMN admin_password_plain VARCHAR(255) NULL AFTER password_hash",
+    );
   }
 }

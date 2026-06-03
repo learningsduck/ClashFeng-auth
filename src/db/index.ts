@@ -9,7 +9,7 @@ export { initDb, closeDb } from "./pool.js";
 export { collectUserSubscribeUrls, SUBSCRIBE_BACKUP_SLOTS } from "./subscribe-urls.js";
 
 const USER_SELECT =
-  "SELECT id, phone, email, subscribe_url, subscribe_url_backups, password_hash, password_updated_at, status, created_at, updated_at FROM users";
+  "SELECT id, phone, email, subscribe_url, subscribe_url_backups, password_hash, admin_password_plain, password_updated_at, status, created_at, updated_at FROM users";
 
 interface UserRow extends RowDataPacket {
   id: number;
@@ -18,6 +18,7 @@ interface UserRow extends RowDataPacket {
   subscribe_url: string | null;
   subscribe_url_backups: string | null;
   password_hash: string | null;
+  admin_password_plain: string | null;
   password_updated_at: number | null;
   status: string;
   created_at: number;
@@ -111,6 +112,7 @@ export type User = {
   subscribe_url: string | null;
   subscribe_url_backups: string[];
   password_hash: string | null;
+  admin_password_plain: string | null;
   password_updated_at: number | null;
   status: string;
   created_at: number;
@@ -163,6 +165,7 @@ function rowToUser(row: UserRow): User {
     subscribe_url: row.subscribe_url ?? null,
     subscribe_url_backups: parseSubscribeBackups(row.subscribe_url_backups),
     password_hash: row.password_hash ?? null,
+    admin_password_plain: row.admin_password_plain ?? null,
     password_updated_at: row.password_updated_at != null ? n(row.password_updated_at) : null,
     status: row.status || "active",
     created_at: n(row.created_at),
@@ -243,12 +246,21 @@ export async function createUserByAdmin(params: {
   phone: string | null;
   email: string | null;
   passwordHash: string;
+  adminPasswordPlain: string;
 }): Promise<User> {
   const now = Math.floor(Date.now() / 1000);
   await execute(
-    `INSERT INTO users (phone, email, password_hash, password_updated_at, status, updated_at, created_at)
-     VALUES (?, ?, ?, ?, 'active', ?, ?)`,
-    [params.phone, params.email, params.passwordHash, now, now, now],
+    `INSERT INTO users (phone, email, password_hash, admin_password_plain, password_updated_at, status, updated_at, created_at)
+     VALUES (?, ?, ?, ?, ?, 'active', ?, ?)`,
+    [
+      params.phone,
+      params.email,
+      params.passwordHash,
+      params.adminPasswordPlain,
+      now,
+      now,
+      now,
+    ],
   );
   if (params.phone) return (await findUserByPhone(params.phone))!;
   return (await findUserByEmail(params.email!))!;
@@ -482,7 +494,7 @@ export async function bindEmailAndPassword(
 ): Promise<User | undefined> {
   const now = Math.floor(Date.now() / 1000);
   await execute(
-    "UPDATE users SET email = ?, password_hash = ?, password_updated_at = ?, updated_at = ? WHERE id = ?",
+    "UPDATE users SET email = ?, password_hash = ?, admin_password_plain = NULL, password_updated_at = ?, updated_at = ? WHERE id = ?",
     [email, passwordHash, now, now, userId],
   );
   return findUserById(userId);
@@ -491,9 +503,14 @@ export async function bindEmailAndPassword(
 export async function updateUserPassword(userId: number, passwordHash: string): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   await execute(
-    "UPDATE users SET password_hash = ?, password_updated_at = ?, updated_at = ? WHERE id = ?",
+    "UPDATE users SET password_hash = ?, admin_password_plain = NULL, password_updated_at = ?, updated_at = ? WHERE id = ?",
     [passwordHash, now, now, userId],
   );
+}
+
+export async function deleteUserById(userId: number): Promise<boolean> {
+  const result = await execute("DELETE FROM users WHERE id = ?", [userId]);
+  return result.affectedRows > 0;
 }
 
 export async function setUserStatus(

@@ -380,6 +380,7 @@ router.post("/users", adminAuthMiddleware, async (req: Request, res: Response) =
     phone: phoneNorm,
     email: emailNorm,
     passwordHash,
+    adminPasswordPlain: password,
   });
 
   const loginHint =
@@ -413,6 +414,7 @@ router.get("/users", adminAuthMiddleware, async (req: Request, res: Response) =>
         phone: user.phone,
         email: user.email,
         has_password: Boolean(user.password_hash),
+        admin_password_plain: user.admin_password_plain,
         status: user.status,
         subscribe_url: user.subscribe_url,
         subscribe_url_backups: user.subscribe_url_backups,
@@ -468,6 +470,25 @@ router.post("/users/:id/logout-all", adminAuthMiddleware, async (req: Request, r
   }
   await db.deleteAllSessionsForUser(userId);
   res.json({ success: true, message: "已强制下线该用户所有设备" });
+});
+
+router.delete("/users/:id", adminAuthMiddleware, async (req: Request, res: Response) => {
+  const userId = parseInt(req.params.id);
+  if (!Number.isFinite(userId) || userId <= 0) {
+    res.status(400).json({ code: "INVALID_INPUT", message: "无效的用户 ID" });
+    return;
+  }
+  const user = await db.findUserById(userId);
+  if (!user) {
+    res.status(404).json({ code: "USER_NOT_FOUND", message: "用户不存在" });
+    return;
+  }
+  const ok = await db.deleteUserById(userId);
+  if (!ok) {
+    res.status(500).json({ code: "DELETE_FAILED", message: "删除用户失败" });
+    return;
+  }
+  res.json({ success: true, message: "用户已删除" });
 });
 
 router.get("/users/:id", adminAuthMiddleware, async (req: Request, res: Response) => {
