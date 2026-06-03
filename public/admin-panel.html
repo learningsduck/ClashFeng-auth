@@ -205,6 +205,34 @@
     }
     .captcha-row .btn-link:hover { text-decoration: underline; }
     .captcha-hint { font-size: 12px; color: #888; margin: -8px 0 12px 0; }
+    .action-dropdown { position: relative; display: inline-block; margin: 2px; }
+    .action-dropdown .action-menu {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 100%;
+      z-index: 100;
+      min-width: 120px;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      padding: 4px 0;
+    }
+    .action-dropdown.open .action-menu { display: block; }
+    .action-menu button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 8px 14px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 14px;
+      color: #333;
+    }
+    .action-menu button:hover { background: #f5f5f5; }
+    .action-menu button.menu-success { color: #388e3c; }
   </style>
 </head>
 <body>
@@ -298,7 +326,7 @@
               <th>会员状态</th>
               <th>到期时间</th>
               <th>剩余天数</th>
-              <th>操作</th>
+              <th></th>
             </tr>
           </thead>
           <tbody id="users-table"></tbody>
@@ -384,7 +412,7 @@
 
     <div id="subscribe-modal" class="modal hidden">
       <div class="modal-content modal-wide">
-        <h3>设置订阅链接</h3>
+        <h3>设置备用链接</h3>
         <div class="form-group">
           <label>用户</label>
           <input type="text" id="subscribe-user" readonly>
@@ -1157,7 +1185,9 @@
           </button>
         </span>`;
       }
-      if (hasPassword) return '<span class="pwd-muted">用户自设</span>';
+      if (hasPassword) {
+        return '<span class="pwd-muted" title="用户自行注册或修改过密码，系统仅保存加密哈希，无法查看明文。如需知晓密码，请点「账户 → 重设密码」">用户自设</span>';
+      }
       return '<span class="pwd-muted">—</span>';
     }
 
@@ -1240,12 +1270,16 @@
             <td>${expireAt}</td>
             <td>${remaining}</td>
             <td style="white-space:nowrap;">
-              <button class="btn btn-primary" style="margin:2px;" onclick="openSubscribeModal(${u.id}, '${label}')">订阅</button>
+              <button class="btn btn-primary" style="margin:2px;" onclick="openSubscribeModal(${u.id}, '${label}')">备用</button>
               <button class="btn" style="margin:2px;" onclick="openUserAssignModal(${u.id}, '${label}')">分配套餐</button>
-              <button class="btn btn-success" style="margin:2px;" onclick="openRechargeModal(${u.id}, '${label}')">充值</button>
-              <button class="btn" style="margin:2px;" onclick="openResetPasswordModal(${u.id}, '${label}')">重设密码</button>
+              <div class="action-dropdown" id="action-dd-${u.id}">
+                <button type="button" class="btn" onclick="toggleActionDropdown(event, ${u.id})">账户 ▾</button>
+                <div class="action-menu">
+                  <button type="button" class="menu-success" onclick="closeActionDropdowns();openRechargeModal(${u.id}, '${label}')">充值</button>
+                  <button type="button" onclick="closeActionDropdowns();openResetPasswordModal(${u.id}, '${label}')">重设密码</button>
+                </div>
+              </div>
               <button class="btn" style="margin:2px;" onclick="toggleUserStatus(${u.id}, '${toggleNext}')">${toggleLabel}</button>
-              <button class="btn btn-danger" style="margin:2px;" onclick="forceLogout(${u.id})">下线</button>
               <button class="btn btn-danger" style="margin:2px;" onclick="deleteUser(${u.id}, '${label}')">删除</button>
             </td>
           </tr>`;
@@ -1411,15 +1445,20 @@
       }
     }
 
-    async function forceLogout(userId) {
-      if (!confirm('确定强制该用户所有设备下线？')) return;
-      try {
-        await apiCall(`/admin/users/${userId}/logout-all`, { method: 'POST' });
-        alert('已强制下线');
-      } catch (err) {
-        alert('操作失败: ' + err.message);
-      }
+    function closeActionDropdowns() {
+      document.querySelectorAll('.action-dropdown.open').forEach((el) => el.classList.remove('open'));
     }
+
+    function toggleActionDropdown(event, userId) {
+      event.stopPropagation();
+      const dd = document.getElementById('action-dd-' + userId);
+      if (!dd) return;
+      const wasOpen = dd.classList.contains('open');
+      closeActionDropdowns();
+      if (!wasOpen) dd.classList.add('open');
+    }
+
+    document.addEventListener('click', () => closeActionDropdowns());
 
     async function doRecharge() {
       if (!currentRechargeUserId) return;
